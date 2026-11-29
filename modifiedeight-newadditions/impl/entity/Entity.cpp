@@ -277,9 +277,6 @@ float Entity::setupLighting(bool_t a2, float a3) {
 		float amb = clampedBright * 0.65f;
 
 		glEnable(GL_COLOR_MATERIAL);
-#if !defined(ANDROID) && !defined(__ANDROID__) && !defined(USE_GLES)
-		glColorMaterial(GL_FRONT_AND_BACK, GL_AMBIENT_AND_DIFFUSE);
-#endif
 		float posParams[4] = { 0.2f, 1.0f, -0.7f, 0.0f };
 		glLightfv(0x4000u, 0x1203u, posParams);
 
