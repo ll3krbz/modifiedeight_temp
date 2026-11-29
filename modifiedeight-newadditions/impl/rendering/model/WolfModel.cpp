@@ -85,7 +85,7 @@ void WolfModel::setupAnim(float a2, float a3, float a4, float a5, float a6, floa
 	this->leg3.xRotAngle = Mth::cos(a2 * 0.6662f) * 1.4f * a3;
 
 	this->tail.yRotAngle = animBurstWave(a4, 42.0f, 141U, 128U, 2.8f) * 0.28f;
-	if (a3 > 0.001f) {
+	if (isMobBodyAnimEnabled() && a3 > 0.001f) {
 		float bodySway = Mth::sin(a2 * 0.6662f) * a3 * 0.06f;
 		this->body.zRotAngle = bodySway;
 		this->mane.zRotAngle = bodySway;
@@ -146,10 +146,10 @@ void WolfModel::render(Entity* a2, float a3, float a4, float a5, float a6, float
 		this->mane.xRotAngle += sniffPitch * 0.18f * walkDamp;
 		if (wolf->isTame) {
 			this->tail.xRotAngle = 0.75f + 0.045f * (float)Mth::clamp(wolf->health, 1, 20) + tailLift;
-			this->tail.yRotAngle = wagBurst + (a4 > 0.02f ? Mth::cos(a3 * 0.6662f) * a4 * 0.18f : 0.0f);
+			this->tail.yRotAngle = wagBurst + ((isMobBodyAnimEnabled() && a4 > 0.02f) ? Mth::cos(a3 * 0.6662f) * a4 * 0.18f : 0.0f);
 		} else {
 			this->tail.xRotAngle += tailLift * 0.6f;
-			this->tail.yRotAngle = wagBurst * 0.65f + (a4 > 0.02f ? Mth::cos(a3 * 0.6662f) * a4 * 0.14f : 0.0f);
+			this->tail.yRotAngle = wagBurst * 0.65f + ((isMobBodyAnimEnabled() && a4 > 0.02f) ? Mth::cos(a3 * 0.6662f) * a4 * 0.14f : 0.0f);
 		}
 	}
 	if (wolf && !wolf->isSitting && wolf->isInWater()) {

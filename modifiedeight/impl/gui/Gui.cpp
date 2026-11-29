@@ -5,6 +5,7 @@
 #include <gui/Gui.hpp>
 #include <patch/PatchManager.hpp>
 #include <input/IInputHolder.hpp>
+#include <input/Keyboard.hpp>
 #include <input/Mouse.hpp>
 #include <inventory/Inventory.hpp>
 #include <item/Item.hpp>
@@ -12,6 +13,7 @@
 #include <level/dimension/Dimension.hpp>
 #include <math.h>
 #include <math/Mth.hpp>
+#include <network/RakNetInstance.hpp>
 #include <rendering/Font.hpp>
 #include <rendering/Tesselator.hpp>
 #include <rendering/Textures.hpp>
@@ -21,10 +23,86 @@
 #include <string.h>
 #include <tile/material/Material.hpp>
 #include <tile/Tile.hpp>
+#include <unordered_map>
 #include <util/GuiMessage.hpp>
 #include <util/IntRectangle.hpp>
 #include <util/OffsetPosTranslator.hpp>
 #include <utils.h>
+
+extern std::unordered_map<int32_t, int32_t> g_playerPings;
+
+static void renderTabPlayerList(Gui *gui, Minecraft *mc, Font *font, int32_t screenW) {
+  if (!mc || !mc->level || !mc->player || !font)
+    return;
+  std::vector<Player *> players;
+  players.push_back(mc->player);
+  for (size_t i = 0; i < mc->level->playersMaybe.size(); ++i) {
+    Player *p = mc->level->playersMaybe[i];
+    if (p && p != mc->player) {
+      bool exists = false;
+      for (size_t j = 0; j < players.size(); ++j) {
+        if (players[j] == p || (!p->username.empty() && players[j]->username == p->username)) {
+          exists = true;
+          break;
+        }
+      }
+      if (!exists)
+        players.push_back(p);
+    }
+  }
+  int32_t count = (int32_t)players.size();
+  int32_t maxRows = 16;
+  int32_t cols = (count + maxRows - 1) / maxRows;
+  if (cols < 1)
+    cols = 1;
+  if (cols > 4)
+    cols = 4;
+  int32_t rows = (count + cols - 1) / cols;
+  int32_t maxNameW = 60;
+  for (int32_t i = 0; i < count; ++i) {
+    std::string uname = players[i]->username.empty() ? "Player" : players[i]->username;
+    int32_t nw = font->width(uname);
+    if (nw > maxNameW)
+      maxNameW = nw;
+  }
+  int32_t colW = maxNameW + 12;
+  if (colW < 80)
+    colW = 80;
+  if (colW * cols + (cols - 1) > screenW - 20) {
+    colW = (screenW - 20 - (cols - 1)) / cols;
+    if (colW < 50)
+      colW = 50;
+  }
+  int32_t rowH = 9;
+  int32_t totalW = cols * colW + (cols - 1);
+  int32_t totalH = rows * rowH + (rows - 1);
+  int32_t startX = (screenW - totalW) / 2;
+  int32_t startY = 10;
+
+  gui->fill((float)(startX - 1), (float)(startY - 1), (float)(startX + totalW + 1),
+            (float)(startY + totalH + 1), 0x80000000);
+
+  for (int32_t r = 0; r < rows; ++r) {
+    for (int32_t c = 0; c < cols; ++c) {
+      int32_t cx = startX + c * (colW + 1);
+      int32_t cy = startY + r * (rowH + 1);
+      gui->fill((float)cx, (float)cy, (float)(cx + colW), (float)(cy + rowH - 1), 0x20FFFFFF);
+    }
+  }
+
+  for (int32_t r = 0; r < rows; ++r) {
+    for (int32_t c = 0; c < cols; ++c) {
+      int32_t idx = c * rows + r;
+      if (idx >= count)
+        continue;
+      int32_t cx = startX + c * (colW + 1);
+      int32_t cy = startY + r * (rowH + 1);
+      Player *p = players[idx];
+      std::string uname = p->username.empty() ? "Player" : p->username;
+      font->drawShadow(uname, (float)(cx + 2), (float)cy, 0xFFFFFFFF);
+    }
+  }
+}
 
 float Gui::InvGuiScale = 0.333333;
 float Gui::GuiScale;
@@ -435,7 +513,8 @@ void Gui::render(float a2, bool_t a3, int32_t a4, int32_t a5) {
         this->renderProgressIndicator(v10, v15, v16, a2);
       }
       glColor4f(1.0, 1.0, 1.0, 1.0);
-      if (this->minecraftInst->gameMode->canHurtPlayer()) {
+      if (!this->minecraftInst->currentScreen &&
+          this->minecraftInst->gameMode->canHurtPlayer()) {
         this->minecraftInst->texturesPtr->loadAndBindTexture("gui/icons.png");
         Tesselator::instance.beginOverride();
         Tesselator::instance.colorABGR(-1);
@@ -486,6 +565,9 @@ void Gui::render(float a2, bool_t a3, int32_t a4, int32_t a5) {
           glDisable(GL_FOG);
           glDisable(GL_LIGHTING);
           glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+          if (Keyboard::_states[9] == 1) {
+            renderTabPlayerList(this, this->minecraftInst, font, v15);
+          }
           float startY = 2.0f;
           if (this->minecraftInst->gameMode->isSurvivalType()) {
             startY = 14.0f;

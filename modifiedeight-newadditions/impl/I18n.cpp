@@ -384,7 +384,7 @@ bool_t I18n::get(const std::string &a1, std::string &a2) {
     return 1;
   }
   if (a1 == "options.morningfog") {
-    a2 = "Morning & Rain Fog";
+    a2 = "Enhanced Fog";
     return 1;
   }
   if (a1 == "options.sunglow") {

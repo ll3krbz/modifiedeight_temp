@@ -1,5 +1,7 @@
 #include <network/ClientSideNetworkHandler.hpp>
+#include <unordered_map>
 bool g_isNewAdditionsServer = false;
+std::unordered_map<int32_t, int32_t> g_playerPings;
 #include <level/LevelHeight.hpp>
 #include <Minecraft.hpp>
 #include <entity/Arrow.hpp>
@@ -535,6 +537,10 @@ void ClientSideNetworkHandler::handle(const RakNet::RakNetGUID& a2, struct Level
 		g_isNewAdditionsServer = true;
 		return;
 	}
+	if(a3->evid == 9812) {
+		g_playerPings[a3->data] = (int32_t)a3->y;
+		return;
+	}
 	if(this->level) {
 		if(a3->evid == 9800) {
 			this->minecraft->player->setAllPlayersSleeping();
@@ -637,6 +643,7 @@ void ClientSideNetworkHandler::handle(const RakNet::RakNetGUID&, struct ChunkDat
 					}
 				}
 
+				chunk->recalcHeightmap();
 				if(v31) {
 					this->level->setTilesDirty(16 * pk->xPos + v35, minY, 16 * pk->zPos + v29, 16 * pk->xPos + v36, maxY, 16 * pk->zPos + v37);
 				}

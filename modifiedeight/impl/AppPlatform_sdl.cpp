@@ -225,7 +225,7 @@ bool_t AppPlatform_sdl::sdlCtxInit() {
 #endif
 
   SDL_Init(SDL_INIT_VIDEO);
-  SDL_WM_SetCaption("ModifiedEight Classic 1.8.0_build8", 0);
+  SDL_WM_SetCaption("ModifiedEight Classic 1.8.0_build9", 0);
 
   {
     int w, h, ch;
@@ -431,6 +431,8 @@ void AppPlatform_sdl::onKeyPressed(Minecraft *mc, SDLKey key, uint8_t scancode,
 
   if (key == SDLK_BACKSPACE || scancode == 22)
     k = 8;
+  if (key == SDLK_TAB || scancode == 23)
+    k = 9;
   if (key == SDLK_RETURN || scancode == 36)
     k = 13;
   if (key == SDLK_LSHIFT || key == SDLK_RSHIFT || key == 304 || key == 303 ||
@@ -543,7 +545,7 @@ void AppPlatform_sdl::init() {
           if (online < 1 && curState == 3)
             online = 1;
           DiscordRPC::update(
-              details, "icon", "ModifiedEight Classic 1.8.0_build8",
+              details, "icon", "ModifiedEight Classic 1.8.0_build9",
               {{"Get Client", "https://modifiedeight.gitlab.io/"}},
               curState == 3 ? online : 0, curState == 3 ? online : 0);
         }

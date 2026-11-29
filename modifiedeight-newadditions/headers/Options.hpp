@@ -74,7 +74,9 @@ struct Options{
 		static Options::Option EXTENDED_INVENTORY;
 		static Options::Option SHOW_CAPE;
 		static Options::Option SKIN_SOURCE;
-	static Options::Option FIRST_LAUNCH_ACKNOWLEDGED;
+		static Options::Option FIRST_LAUNCH_ACKNOWLEDGED;
+		static Options::Option JAVA_HUD;
+		static Options::Option MOB_ANIMATIONS;
 	};
 
 	static Options* instance;
@@ -170,6 +172,8 @@ struct Options{
 	bool_t realismBloom;
 	bool_t extendedInventory;
 	bool_t firstLaunchAcknowledged;
+	bool_t javaHud;
+	bool_t mobAnimations;
 	char_t field_109;
 	char_t field_10A;
 	char_t field_10B;

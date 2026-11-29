@@ -77,6 +77,8 @@ Options::Option Options::Option::SKIN_SOURCE{3, "options.skinsource", 63};
 Options::Option Options::Option::FIRST_LAUNCH_ACKNOWLEDGED{0, "options.firstLaunchAcknowledged", 60};
 Options::Option Options::Option::MORNING_FOG{0, "options.morningfog", 58};
 Options::Option Options::Option::SUN_GLOW{0, "options.sunglow", 59};
+Options::Option Options::Option::JAVA_HUD{0, "options.javahud", 64};
+Options::Option Options::Option::MOB_ANIMATIONS{0, "options.mobanimations", 65};
 std::vector<int32_t> Options::DIFFICULTY_LEVELS = {0, 2};
 std::vector<int32_t> Options::RENDERDISTANCE_LEVELS = {3, 2, 1, 0, -1, -2, -3};
 std::vector<int32_t> Options::CHAT_COLOR_LEVELS = {0, 1, 2, 3, 4, 5, 6, 7, 8};
@@ -197,6 +199,10 @@ void Options::update() {
 							this->readInt(v13[i + 1], this->skinSource);
 						} else if(v13[i] == "options.extendedinventory") {
 							this->readBool(v13[i + 1], this->extendedInventory);
+						} else if(v13[i] == "options.javahud") {
+							this->readBool(v13[i + 1], this->javaHud);
+						} else if(v13[i] == "options.mobanimations") {
+							this->readBool(v13[i + 1], this->mobAnimations);
 						} else if(v13[i] == "options.chatcolor") {
 							this->readInt(v13[i + 1], this->chatColor);
 						} else if(v13[i] == "options.chatbgcolor") {
@@ -375,6 +381,10 @@ void Options::toggle(const Options::Option* a2, int32_t a3) {
 		this->realismBloom ^= 1u;
 	} else if(a2 == &Options::Option::EXTENDED_INVENTORY || (a2 && a2->name == "options.extendedinventory")) {
 		this->extendedInventory ^= 1u;
+	} else if(a2 == &Options::Option::JAVA_HUD || (a2 && a2->name == "options.javahud")) {
+		this->javaHud ^= 1u;
+	} else if(a2 == &Options::Option::MOB_ANIMATIONS || (a2 && a2->name == "options.mobanimations")) {
+		this->mobAnimations ^= 1u;
 	} else if(a2 == &Options::Option::PANORAMA_ANGLE) {
 		this->panoramaAngle = (this->panoramaAngle + a3 + 7) % 7;
 	} else if(a2 == &Options::Option::SKIN_SOURCE) {
@@ -505,6 +515,8 @@ void Options::save(void) {
 	this->addOptionToSaveOutput(v4, "options.sunglow", this->sunGlow);
 	this->addOptionToSaveOutput(v4, "options.swapjumpandsneak", this->swapJumpAndSneak);
 	this->addOptionToSaveOutput(v4, "options.extendedinventory", this->extendedInventory);
+	this->addOptionToSaveOutput(v4, "options.javahud", this->javaHud);
+	this->addOptionToSaveOutput(v4, "options.mobanimations", this->mobAnimations);
 	this->addOptionToSaveOutput(v4, "options.firstLaunchAcknowledged", this->firstLaunchAcknowledged);
 	this->addOptionToSaveOutput(v4, "options.panoramaangle", this->panoramaAngle);
 	this->addOptionToSaveOutput(v4, "options.guiscale", this->guiScale);
@@ -618,6 +630,8 @@ void Options::initDefaultValues(void) {
 	this->realismBloom = 1;
 	this->extendedInventory = 0;
 	this->firstLaunchAcknowledged = 0;
+	this->javaHud = 1;
+	this->mobAnimations = 1;
 	this->chatColor = 0;
 	this->chatBgColor = 0;
 	this->panoramaAngle = 0;
@@ -1010,6 +1024,10 @@ bool_t Options::getBooleanValue(const Options::Option* a2) {
 		return this->realismBloom;
 	} else if(a2 == &Options::Option::EXTENDED_INVENTORY || (a2 && a2->name == "options.extendedinventory")) {
 		return this->extendedInventory;
+	} else if(a2 == &Options::Option::JAVA_HUD || (a2 && a2->name == "options.javahud")) {
+		return this->javaHud;
+	} else if(a2 == &Options::Option::MOB_ANIMATIONS || (a2 && a2->name == "options.mobanimations")) {
+		return this->mobAnimations;
 	}
 	if(a2 == &Options::Option::GRAPHICS) {
 		return this->graphics;

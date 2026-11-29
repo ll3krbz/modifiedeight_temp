@@ -28,6 +28,7 @@
 #include <rendering/states/EnableClientState.hpp>
 #include <rendering/states/EnableState.hpp>
 #include <sound/SoundEngine.hpp>
+#include <tile/material/Material.hpp>
 #include <sstream>
 #include <tile/Tile.hpp>
 #include <tile/entity/TileEntity.hpp>
@@ -1826,11 +1827,19 @@ void LevelRenderer::renderRainSnow(float partialTicks) {
           continue;
 
         int topY = this->level->getHeightmap(x, z);
-        if (topY <= 0)
-          topY = 64;
-        if(!this->level->canSeeSky(x, topY + 1, z)){
-          while(topY < ipy + radius && topY < 127 && !this->level->canSeeSky(x, topY + 1, z)) ++topY;
-          if(!this->level->canSeeSky(x, topY + 1, z)) continue;
+        if (topY < 0)
+          topY = 0;
+        for (int sy = LevelHeight::maxY(); sy >= topY; --sy) {
+          int tid = this->level->getTile(x, sy, z);
+          if (tid > 0 && Tile::tiles[tid]) {
+            const Material *mat = Tile::tiles[tid]->material;
+            if ((mat && (mat->blocksMotion() || mat->isLiquid())) ||
+                Tile::tiles[tid]->isSolidRender() ||
+                Tile::lightBlock[tid] > 0) {
+              topY = sy + 1;
+              break;
+            }
+          }
         }
         int minY = ipy - radius;
         int maxY = ipy + radius;

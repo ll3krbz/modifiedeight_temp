@@ -273,9 +273,13 @@ float Entity::setupLighting(bool_t a2, float a3) {
 	if (clampedBright < 0.2f) clampedBright = 0.2f;
 
 	if (a2) {
-		float diff = clampedBright * 0.6f;
-		float amb = clampedBright * 0.4f;
+		float diff = clampedBright * 0.55f;
+		float amb = clampedBright * 0.65f;
 
+		glEnable(GL_COLOR_MATERIAL);
+#if !defined(ANDROID) && !defined(__ANDROID__) && !defined(USE_GLES)
+		glColorMaterial(GL_FRONT_AND_BACK, GL_AMBIENT_AND_DIFFUSE);
+#endif
 		float posParams[4] = { 0.2f, 1.0f, -0.7f, 0.0f };
 		glLightfv(0x4000u, 0x1203u, posParams);
 
@@ -284,6 +288,9 @@ float Entity::setupLighting(bool_t a2, float a3) {
 
 		float ambParams[4] = { amb, amb, amb, 1.0f };
 		glLightfv(0x4000u, 0x1200u, ambParams);
+
+		float modelAmb[4] = { amb * 0.6f, amb * 0.6f, amb * 0.6f, 1.0f };
+		glLightModelfv(0x0B53u, modelAmb);
 
 		glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
 	} else {
@@ -427,6 +434,7 @@ void Entity::move(float dx, float dy, float dz) {
 		}
 		AABB boundingBox = this->boundingBox;
 		if(this->onGround && this->isSneaking()) {
+			float sneakCheckDepth = 0.45f;
 			while(movX != 0.0) {
 				maxX = this->boundingBox.maxX;
 				maxY = this->boundingBox.maxY;
@@ -434,7 +442,7 @@ void Entity::move(float dx, float dy, float dz) {
 				minX = this->boundingBox.minX;
 				level = this->level;
 				v18 = this->boundingBox.minZ + 0.0;
-				std::vector<AABB>* cubes = level->getCubes(this, {minX + movX, this->boundingBox.minY - 0.45f, v18, movX + maxX, maxY - 0.45f, maxZ + 0.0f}, 0);
+				std::vector<AABB>* cubes = level->getCubes(this, {minX + movX, this->boundingBox.minY - sneakCheckDepth, v18, movX + maxX, maxY, maxZ + 0.0f}, 0);
 				if(cubes->begin() != cubes->end()) {
 					break;
 				}
@@ -455,7 +463,7 @@ void Entity::move(float dx, float dy, float dz) {
 				v23 = this->boundingBox.minX;
 				v24 = this->level;
 				v25 = movZ + this->boundingBox.minZ;
-				std::vector<AABB>* v26 = v24->getCubes(this, {v23 + 0.0f, this->boundingBox.minY - 0.45f, v25, v20 + 0.0f, v21 - 0.45f, movZ + v22}, 0);
+				std::vector<AABB>* v26 = v24->getCubes(this, {v23 + 0.0f, this->boundingBox.minY - sneakCheckDepth, v25, v20 + 0.0f, v21, movZ + v22}, 0);
 				if(v26->begin() != v26->end()) {
 					break;
 				}
@@ -479,7 +487,7 @@ void Entity::move(float dx, float dy, float dz) {
 				v30 = this->boundingBox.minX;
 				v31 = this->level;
 				v32 = movZ + this->boundingBox.minZ;
-				std::vector<AABB>* v33 = v31->getCubes(this, {v30 + movX, this->boundingBox.minY - 0.45f, v32, movX + v27, v28 - 0.45f, movZ + v29}, 0);
+				std::vector<AABB>* v33 = v31->getCubes(this, {v30 + movX, this->boundingBox.minY - sneakCheckDepth, v32, movX + v27, v28, movZ + v29}, 0);
 				if(v33->begin() != v33->end()) {
 					break;
 				}
@@ -553,7 +561,7 @@ void Entity::move(float dx, float dy, float dz) {
 			v43 = 0.0;
 		}
 		stepHeight = this->stepHeight;
-		if(stepHeight > 0.0 && (fallingFlag || this->isInWater()) && this->ySize < 0.05 && (movX != v43 || movZ != v42)) {
+		if(stepHeight > 0.0 && (fallingFlag || this->isInWater()) && (this->ySize < 0.05 || this->isSneaking()) && (movX != v43 || movZ != v42)) {
 			AABB v96{this->boundingBox.minX, this->boundingBox.minY, this->boundingBox.minZ, this->boundingBox.maxX, this->boundingBox.maxY, this->boundingBox.maxZ};
 			this->boundingBox = boundingBox;
 			std::vector<AABB>* v38 = this->level->getCubes(this, this->boundingBox.expand(movX, stepHeight, movZ), 0);
@@ -1166,17 +1174,20 @@ bool_t Entity::isSkyLit() {
 	}
 }
 float Entity::getBrightness(float a2) {
-	int32_t x; // r6
-	int32_t y; // r5
-	int32_t z; // r7
-
-	x = Mth::floor(this->posX);
-	y = Mth::floor((float)(this->posY - this->ridingHeight) + (float)((float)(this->boundingBox.maxY - this->boundingBox.minY) * 0.66));
-	z = Mth::floor(this->posZ);
+	int32_t x = Mth::floor(this->posX);
+	float h = this->boundingBox.maxY - this->boundingBox.minY;
+	if (h < 0.5f && this->isPlayer()) h = 1.8f;
+	int32_t y = Mth::floor((float)(this->posY - this->ridingHeight) + (h * 0.66f));
+	int32_t z = Mth::floor(this->posZ);
 	if(this->level->hasChunkAt(x, y, z)) {
-		return this->level->getBrightness(x, y, z);
+		float b = this->level->getBrightness(x, y, z);
+		if (this->isPlayer() && y + 1 < 128) {
+			float bUp = this->level->getBrightness(x, y + 1, z);
+			if (bUp > b) b = bUp;
+		}
+		return b;
 	} else {
-		return 255.0;
+		return 1.0f;
 	}
 }
 bool_t Entity::interactPreventDefault() {

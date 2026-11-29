@@ -2520,6 +2520,17 @@ void Level::tick() {
 			Biome* b = this->getBiome(rx, rz);
 			if (b == Biome::taiga || b == Biome::tundra || b == Biome::icePeaks || b == Biome::iceDesert) {
 				int topY = this->getHeightmap(rx, rz);
+				if (topY < 0) topY = 0;
+				for (int sy = LevelHeight::maxY(); sy >= topY; --sy) {
+					int tid = this->getTile(rx, sy, rz);
+					if (tid > 0 && Tile::tiles[tid]) {
+						const Material* mat = Tile::tiles[tid]->material;
+						if ((mat && (mat->blocksMotion() || mat->isLiquid())) || Tile::tiles[tid]->isSolidRender() || Tile::lightBlock[tid] > 0) {
+							topY = sy + 1;
+							break;
+						}
+					}
+				}
 				if (topY > 0 && topY < 127) {
 					int tileBelow = this->getTile(rx, topY - 1, rz);
 					int tileAt = this->getTile(rx, topY, rz);
@@ -2558,6 +2569,17 @@ void Level::tick() {
 				Biome* b = this->getBiome(rx, rz);
 				if(b == Biome::tundra || b == Biome::icePeaks || b == Biome::iceDesert) {
 					int32_t topY = this->getHeightmap(rx, rz);
+					if(topY < 0) topY = 0;
+					for(int32_t sy = LevelHeight::maxY(); sy >= topY; --sy) {
+						int32_t tid = this->getTile(rx, sy, rz);
+						if(tid > 0 && Tile::tiles[tid]) {
+							const Material* mat = Tile::tiles[tid]->material;
+							if((mat && (mat->blocksMotion() || mat->isLiquid())) || Tile::tiles[tid]->isSolidRender() || Tile::lightBlock[tid] > 0) {
+								topY = sy + 1;
+								break;
+							}
+						}
+					}
 					if(topY > 0 && topY < 128) {
 						int32_t t = this->getTile(rx, topY - 1, rz);
 						if((t == Tile::calmWater->blockID || t == Tile::water->blockID) && this->getData(rx, topY - 1, rz) == 0 && this->getBrightness(LightLayer::Block, rx, topY - 1, rz) < 10) {

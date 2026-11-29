@@ -48,7 +48,7 @@ void VillagerModel::setupAnim(float time, float r, float bob, float yRot, float 
 	float sideGlance = animWindowHold(bob, 48.0f, 167U, 86U, true) * 0.15f;
 	float noseTwitch = animBurstWave(bob, 42.0f, 173U, 78U, 3.0f) * 0.08f;
 	float armShrug = animWindowHold(bob, 54.0f, 179U, 80U, false) * 0.12f + animBurstWave(bob, 60.0f, 181U, 64U, 2.0f) * 0.06f;
-	float bodySway = (r > 0.001f) ? (Mth::sin(time * 0.6662f) * r * 0.045f) : (animWindowHold(bob, 64.0f, 191U, 68U, true) * 0.03f);
+	float bodySway = !isMobBodyAnimEnabled() ? 0.0f : ((r > 0.001f) ? (Mth::sin(time * 0.6662f) * r * 0.045f) : (animWindowHold(bob, 64.0f, 191U, 68U, true) * 0.03f));
 
 	this->head.yRotAngle = yRot * (3.14159265f / 180.0f) + sideGlance;
 	this->head.xRotAngle = xRot * (3.14159265f / 180.0f) + headNod;

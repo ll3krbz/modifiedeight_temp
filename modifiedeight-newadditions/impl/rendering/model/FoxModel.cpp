@@ -101,8 +101,8 @@ void FoxModel::setupAnim(float a2, float a3, float a4, float a5, float a6, float
 	this->nose.yRotAngle = 0.0f;
 	this->nose.zRotAngle = 0.0f;
 	this->body.zRotAngle = 0.0f;
-	this->tail.xRotAngle = -0.05235988f + tailLift + (a3 > 0.001f ? Mth::cos(a2 * 0.6662f) * a3 * 0.12f : 0.0f);
-	this->tail.zRotAngle = tailSwish + (a3 > 0.001f ? Mth::sin(a2 * 0.6662f) * a3 * 0.18f : 0.0f);
+	this->tail.xRotAngle = -0.05235988f + tailLift + ((isMobBodyAnimEnabled() && a3 > 0.001f) ? Mth::cos(a2 * 0.6662f) * a3 * 0.12f : 0.0f);
+	this->tail.zRotAngle = tailSwish + ((isMobBodyAnimEnabled() && a3 > 0.001f) ? Mth::sin(a2 * 0.6662f) * a3 * 0.18f : 0.0f);
 	this->leg0.xRotAngle = Mth::cos(a2 * 0.6662f) * 1.4f * a3;
 	this->leg1.xRotAngle = Mth::cos(a2 * 0.6662f + (float)M_PI) * 1.4f * a3;
 	this->leg2.xRotAngle = Mth::cos(a2 * 0.6662f + (float)M_PI) * 1.4f * a3;

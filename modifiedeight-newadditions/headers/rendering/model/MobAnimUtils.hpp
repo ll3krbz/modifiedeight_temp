@@ -2,6 +2,11 @@
 #include <stdint.h>
 #include <cmath>
 #include <math/Mth.hpp>
+#include <Options.hpp>
+
+static inline bool isMobBodyAnimEnabled() {
+	return !Options::instance || Options::instance->mobAnimations;
+}
 
 static inline uint32_t animHash(uint32_t x) {
 	x ^= x >> 16;
@@ -23,6 +28,7 @@ static inline float animSmoothStep(float t) {
 }
 
 static inline float animWindowHold(float t, float windowLen, uint32_t seed, uint32_t chance255, bool signedDir = true) {
+	if (!isMobBodyAnimEnabled()) return 0.0f;
 	if (windowLen <= 0.001f) return 0.0f;
 	float scaled = t / windowLen;
 	int32_t wi = (int32_t)floorf(scaled);
@@ -46,6 +52,7 @@ static inline float animWindowHold(float t, float windowLen, uint32_t seed, uint
 }
 
 static inline float animBurstWave(float t, float windowLen, uint32_t seed, uint32_t chance255, float cycles) {
+	if (!isMobBodyAnimEnabled()) return 0.0f;
 	if (windowLen <= 0.001f) return 0.0f;
 	float scaled = t / windowLen;
 	int32_t wi = (int32_t)floorf(scaled);

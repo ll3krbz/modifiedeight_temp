@@ -63,10 +63,10 @@ void PolarBearModel::setupAnim(float a2, float a3, float a4, float a5, float a6,
 	float scentSweep = animBurstWave(a4, 60.0f, 263U, 72U, 1.6f) * 0.16f + animWindowHold(a4, 52.0f, 269U, 84U, true) * 0.14f;
 	float headTilt = animWindowHold(a4, 48.0f, 271U, 80U, true) * 0.18f;
 	float bodyShift = animWindowHold(a4, 68.0f, 277U, 68U, true) * 0.035f;
-	this->head.xRotAngle = a6 * (float)(M_PI / 180.0) + scentLift + (a3 > 0.001f ? Mth::cos(a2 * 0.6662f * 2.0f) * a3 * 0.06f : 0.0f);
+	this->head.xRotAngle = a6 * (float)(M_PI / 180.0) + scentLift + ((isMobBodyAnimEnabled() && a3 > 0.001f) ? Mth::cos(a2 * 0.6662f * 2.0f) * a3 * 0.06f : 0.0f);
 	this->head.yRotAngle = a5 * (float)(M_PI / 180.0) + scentSweep;
-	this->head.zRotAngle = headTilt - (a3 > 0.001f ? Mth::sin(a2 * 0.6662f) * a3 * 0.04f : 0.0f);
-	this->body.zRotAngle = bodyShift + (a3 > 0.001f ? Mth::sin(a2 * 0.6662f) * a3 * 0.055f : 0.0f);
+	this->head.zRotAngle = headTilt - ((isMobBodyAnimEnabled() && a3 > 0.001f) ? Mth::sin(a2 * 0.6662f) * a3 * 0.04f : 0.0f);
+	this->body.zRotAngle = bodyShift + ((isMobBodyAnimEnabled() && a3 > 0.001f) ? Mth::sin(a2 * 0.6662f) * a3 * 0.055f : 0.0f);
 	this->leg0.xRotAngle = Mth::cos(a2 * 0.6662f) * 1.4f * a3;
 	this->leg1.xRotAngle = Mth::cos(a2 * 0.6662f + (float)M_PI) * 1.4f * a3;
 	this->leg2.xRotAngle = Mth::cos(a2 * 0.6662f + (float)M_PI) * 1.4f * a3;

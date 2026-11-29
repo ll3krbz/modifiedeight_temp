@@ -69,5 +69,8 @@ void OptionButton::mouseClicked(Minecraft* a2, int32_t a3, int32_t a4, int32_t a
 	}
 }
 bool_t OptionButton::isSecondImage(bool_t) {
+	if(this->option && !this->isFloat && Options::instance) {
+		this->boolValue = Options::instance->getBooleanValue(this->option);
+	}
 	return this->boolValue;
 }

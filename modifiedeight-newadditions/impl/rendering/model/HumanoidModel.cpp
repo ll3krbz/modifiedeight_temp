@@ -289,7 +289,7 @@ void HumanoidModel::setupAnim(float a2, float a3, float a4, float a5, float a6, 
 	this->leftArmModel.zRotAngle = this->leftArmModel.zRotAngle - v25;
 	this->rightArmModel.xRotAngle = this->rightArmModel.xRotAngle + (float)(v26 * 0.05);
 	this->leftArmModel.xRotAngle = this->leftArmModel.xRotAngle - (float)(v26 * 0.05);
-	if (!this->curEntity || !this->curEntity->isPlayer()) {
+	if ((!this->curEntity || !this->curEntity->isPlayer()) && isMobBodyAnimEnabled()) {
 		uint32_t seed = this->curEntity ? (uint32_t)this->curEntity->entityId : 36U;
 		float t = a4 + (float)((seed & 63U) * 17U);
 		float headTilt = animWindowHold(t, 44.0f, seed + 13U, 88U, true) * 0.18f;

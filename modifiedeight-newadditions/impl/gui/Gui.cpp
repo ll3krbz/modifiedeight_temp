@@ -5,12 +5,14 @@
 #include <gui/Gui.hpp>
 #include <patch/PatchManager.hpp>
 #include <input/IInputHolder.hpp>
+#include <input/Keyboard.hpp>
 #include <input/Mouse.hpp>
 #include <inventory/Inventory.hpp>
 #include <item/Item.hpp>
 #include <level/Level.hpp>
 #include <math.h>
 #include <math/Mth.hpp>
+#include <network/RakNetInstance.hpp>
 #include <rendering/Font.hpp>
 #include <rendering/Tesselator.hpp>
 #include <rendering/Textures.hpp>
@@ -21,10 +23,86 @@
 #include <sstream>
 #include <string.h>
 #include <tile/material/Material.hpp>
+#include <unordered_map>
 #include <util/GuiMessage.hpp>
 #include <util/IntRectangle.hpp>
 #include <util/OffsetPosTranslator.hpp>
 #include <utils.h>
+
+extern std::unordered_map<int32_t, int32_t> g_playerPings;
+
+static void renderTabPlayerList(Gui *gui, Minecraft *mc, Font *font, int32_t screenW) {
+  if (!mc || !mc->level || !mc->player || !font)
+    return;
+  std::vector<Player *> players;
+  players.push_back(mc->player);
+  for (size_t i = 0; i < mc->level->playersMaybe.size(); ++i) {
+    Player *p = mc->level->playersMaybe[i];
+    if (p && p != mc->player) {
+      bool exists = false;
+      for (size_t j = 0; j < players.size(); ++j) {
+        if (players[j] == p || (!p->username.empty() && players[j]->username == p->username)) {
+          exists = true;
+          break;
+        }
+      }
+      if (!exists)
+        players.push_back(p);
+    }
+  }
+  int32_t count = (int32_t)players.size();
+  int32_t maxRows = 16;
+  int32_t cols = (count + maxRows - 1) / maxRows;
+  if (cols < 1)
+    cols = 1;
+  if (cols > 4)
+    cols = 4;
+  int32_t rows = (count + cols - 1) / cols;
+  int32_t maxNameW = 60;
+  for (int32_t i = 0; i < count; ++i) {
+    std::string uname = players[i]->username.empty() ? "Player" : players[i]->username;
+    int32_t nw = font->width(uname);
+    if (nw > maxNameW)
+      maxNameW = nw;
+  }
+  int32_t colW = maxNameW + 12;
+  if (colW < 80)
+    colW = 80;
+  if (colW * cols + (cols - 1) > screenW - 20) {
+    colW = (screenW - 20 - (cols - 1)) / cols;
+    if (colW < 50)
+      colW = 50;
+  }
+  int32_t rowH = 9;
+  int32_t totalW = cols * colW + (cols - 1);
+  int32_t totalH = rows * rowH + (rows - 1);
+  int32_t startX = (screenW - totalW) / 2;
+  int32_t startY = 10;
+
+  gui->fill((float)(startX - 1), (float)(startY - 1), (float)(startX + totalW + 1),
+            (float)(startY + totalH + 1), 0x80000000);
+
+  for (int32_t r = 0; r < rows; ++r) {
+    for (int32_t c = 0; c < cols; ++c) {
+      int32_t cx = startX + c * (colW + 1);
+      int32_t cy = startY + r * (rowH + 1);
+      gui->fill((float)cx, (float)cy, (float)(cx + colW), (float)(cy + rowH - 1), 0x20FFFFFF);
+    }
+  }
+
+  for (int32_t r = 0; r < rows; ++r) {
+    for (int32_t c = 0; c < cols; ++c) {
+      int32_t idx = c * rows + r;
+      if (idx >= count)
+        continue;
+      int32_t cx = startX + c * (colW + 1);
+      int32_t cy = startY + r * (rowH + 1);
+      Player *p = players[idx];
+      std::string uname = p->username.empty() ? "Player" : p->username;
+      font->drawShadow(uname, (float)(cx + 2), (float)cy, 0xFFFFFFFF);
+    }
+  }
+}
 
 float Gui::InvGuiScale = 0.333333;
 float Gui::GuiScale;
@@ -424,7 +502,8 @@ void Gui::render(float a2, bool_t a3, int32_t a4, int32_t a5) {
         this->renderProgressIndicator(v10, v15, v16, a2);
       }
       glColor4f(1.0, 1.0, 1.0, 1.0);
-      if (this->minecraftInst->gameMode->canHurtPlayer()) {
+      if (!this->minecraftInst->currentScreen &&
+          this->minecraftInst->gameMode->canHurtPlayer()) {
         this->minecraftInst->texturesPtr->loadAndBindTexture("gui/icons.png");
         Tesselator::instance.beginOverride();
         Tesselator::instance.colorABGR(-1);
@@ -455,7 +534,16 @@ void Gui::render(float a2, bool_t a3, int32_t a4, int32_t a5) {
       PatchManager::instance().runHudRenderCallbacks(this->minecraftInst, this);
       this->renderChatMessages(v15, v16, 0xAu, this->field_A94, font);
       if (!this->minecraftInst->currentScreen) {
-        this->renderOnSelectItemNameText(v15, font, v16 - 19);
+        int32_t itemNameBaseY = v16 - 19;
+        if (this->minecraftInst->options.javaHud &&
+            this->minecraftInst->gameMode->canHurtPlayer()) {
+          itemNameBaseY -= 12;
+          if (this->minecraftInst->player->isUnderLiquid(Material::water) &&
+              this->minecraftInst->player->getArmorValue() > 0) {
+            itemNameBaseY -= 10;
+          }
+        }
+        this->renderOnSelectItemNameText(v15, font, itemNameBaseY);
 
         if (!this->minecraftInst->options.hideGUI) {
           glEnable(GL_TEXTURE_2D);
@@ -466,8 +554,13 @@ void Gui::render(float a2, bool_t a3, int32_t a4, int32_t a5) {
           glDisable(GL_LIGHTING);
           glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
 
+          if (Keyboard::_states[9] == 1) {
+            renderTabPlayerList(this, this->minecraftInst, font, v15);
+          }
+
           float startY = 2.0f;
-          if (this->minecraftInst->gameMode->isSurvivalType()) {
+          if (this->minecraftInst->gameMode->isSurvivalType() &&
+              !this->minecraftInst->options.javaHud) {
             startY = 14.0f;
           }
 
@@ -484,7 +577,7 @@ void Gui::render(float a2, bool_t a3, int32_t a4, int32_t a5) {
             }
 
             char_t dbgText1[128];
-            sprintf(dbgText1, "ModifiedEight New Additions 1.8.0.1_build8 (%d fps)",
+            sprintf(dbgText1, "ModifiedEight New Additions 1.8.0.1_build9 (%d fps)",
                     fps);
             font->drawShadow(dbgText1, 2.0f, startY, 0xFFFFFFFF);
             startY += 10.0f;
@@ -595,6 +688,15 @@ void Gui::renderBubbles() {
     v4 = relatedToBubbleRendering;
     v5 = 0;
     v7 = (int32_t)ceilf((float)((float)v4 * 10.0) / 300.0);
+    bool useJavaHud = this->minecraftInst->options.javaHud != 0;
+    int32_t guiW = (int32_t)((float)this->minecraftInst->field_1C * Gui::InvGuiScale);
+    int32_t guiH = (int32_t)((float)this->minecraftInst->field_20 * Gui::InvGuiScale);
+    int32_t baseX = useJavaHud ? (guiW / 2 + 10) : 2;
+    int32_t baseY = useJavaHud
+                        ? ((this->minecraftInst->player->getArmorValue() > 0)
+                               ? (guiH - 42)
+                               : (guiH - 32))
+                        : 12;
     while (v5 < v7) {
       if (v5 < v3) {
         v6 = 16;
@@ -602,14 +704,17 @@ void Gui::renderBubbles() {
       if (v5 >= v3) {
         v6 = 25;
       }
-      this->blit(8 * v5++ + 2, 12, v6, 18, 9, 9, 0, 0);
+      int32_t bx = useJavaHud ? (baseX + 72 - 8 * v5) : (8 * v5 + baseX);
+      ++v5;
+      this->blit(bx, baseY, v6, 18, 9, 9, 0, 0);
     }
   }
 }
 void Gui::renderChatMessages(int32_t a2, int32_t a3, uint32_t a4, bool_t a5,
                              struct Font *a6) {
   if (!a5) {
-    int chatBaseY = 18;
+    int chatBaseY =
+        (this->minecraftInst && this->minecraftInst->options.javaHud) ? 6 : 18;
     if (this->minecraftInst && !this->minecraftInst->options.hideGUI) {
       if (this->minecraftInst->options.debugScreen) {
         chatBaseY = 78;
@@ -741,40 +846,48 @@ void Gui::renderHearts() {
   prevHealthMaybe = player->prevHealthMaybe;
   this->randomInst = Random(312871 * this->field_9FC);
   v7 = this->minecraftInst->player->getArmorValue();
+  bool useJavaHud = this->minecraftInst->options.javaHud != 0;
+  int32_t guiW = (int32_t)((float)this->minecraftInst->field_1C * Gui::InvGuiScale);
+  int32_t guiH = (int32_t)((float)this->minecraftInst->field_20 * Gui::InvGuiScale);
+  int32_t heartBaseX = useJavaHud ? (guiW / 2 - 91) : 2;
+  int32_t heartBaseY = useJavaHud ? (guiH - 32) : 2;
+  int32_t armorBaseX = useJavaHud ? (guiW / 2 + 10) : 86;
+  int32_t armorBaseY = useJavaHud ? (guiH - 32) : 2;
   do {
     if (v7 > 0) {
-      v8 = 4 * v5 + 82;
+      v8 = armorBaseX + 4 * (v5 - 1);
       if (v5 >= v7) {
         if (v5 == v7) {
-          this->blit(v8, 2, 52, 9, 9, 9, 0, 0);
+          this->blit(v8, armorBaseY, 52, 9, 9, 9, 0, 0);
         } else if (v5 > v7) {
-          this->blit(v8, 2, 16, 9, 9, 9, 0, 0);
+          this->blit(v8, armorBaseY, 16, 9, 9, 9, 0, 0);
         }
       } else {
-        this->blit(v8, 2, 34, 9, 9, 9, 0, 0);
+        this->blit(v8, armorBaseY, 34, 9, 9, 9, 0, 0);
       }
     }
     if (health > 4) {
-      v9 = 2;
+      v9 = heartBaseY;
     } else {
-      v9 = (this->randomInst.genrand_int32() & 1) + 1;
+      v9 = heartBaseY + (this->randomInst.genrand_int32() & 1) - 1;
     }
-    this->blit(4 * v5 - 2, v9, 9 * v4 + 16, 0, 9, 9, 0, 0);
+    int32_t hx = heartBaseX + 4 * (v5 - 1);
+    this->blit(hx, v9, 9 * v4 + 16, 0, 9, 9, 0, 0);
     if (v4) {
       if (v5 >= prevHealthMaybe) {
         if (v5 == prevHealthMaybe) {
-          this->blit(4 * v5 - 2, v9, 79, 0, 9, 9, 0, 0);
+          this->blit(hx, v9, 79, 0, 9, 9, 0, 0);
         }
       } else {
-        this->blit(4 * v5 - 2, v9, 70, 0, 9, 9, 0, 0);
+        this->blit(hx, v9, 70, 0, 9, 9, 0, 0);
       }
     }
     if (v5 >= health) {
       if (v5 == health) {
-        this->blit(4 * v5 - 2, v9, 61, 0, 9, 9, 0, 0);
+        this->blit(hx, v9, 61, 0, 9, 9, 0, 0);
       }
     } else {
-      this->blit(4 * v5 - 2, v9, 52, 0, 9, 9, 0, 0);
+      this->blit(hx, v9, 52, 0, 9, 9, 0, 0);
     }
     v5 += 2;
   } while (v5 != 21);

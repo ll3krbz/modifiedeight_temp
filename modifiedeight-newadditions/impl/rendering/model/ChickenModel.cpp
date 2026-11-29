@@ -82,7 +82,7 @@ void ChickenModel::setupAnim(float a2, float a3, float a4, float a5, float a6, f
 	float headCock = animWindowHold(a4, 28.0f, 101U, 112U, true) * 0.28f;
 	float snapYaw = animWindowHold(a4, 32.0f, 107U, 108U, true) * 0.22f;
 	float peckPitch = animWindowHold(a4, 44.0f, 113U, 82U, false) * 0.36f + fabsf(animBurstWave(a4, 44.0f, 117U, 78U, 2.8f)) * 0.22f;
-	float walkBob = (a3 > 0.001f) ? (Mth::cos(a2 * 1.3324f) * a3 * 0.18f) : 0.0f;
+	float walkBob = (isMobBodyAnimEnabled() && a3 > 0.001f) ? (Mth::cos(a2 * 1.3324f) * a3 * 0.18f) : 0.0f;
 	float wingTwitch = (a4 < 0.05f) ? (fabsf(animBurstWave(a2 + a5 * 0.3f, 52.0f, 127U, 54U, 3.2f)) * 0.38f) : 0.0f;
 
 	v7 = (a5 / (float)(180.0 / 3.1416)) + snapYaw;
