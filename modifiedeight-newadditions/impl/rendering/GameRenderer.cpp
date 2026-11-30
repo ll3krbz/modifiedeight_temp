@@ -1158,6 +1158,10 @@ void GameRenderer::setupGuiScreen(bool_t a2) {
 	glMatrixMode(0x1700u);
 	glLoadIdentity();
 	glTranslatef(0.0, 0.0, -2000.0);
+	glDisable(GL_LIGHTING);
+	glDisable(GL_COLOR_MATERIAL);
+	glDisable(GL_FOG);
+	glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
 }
 static int32_t _D67AD634 = -1;
 void GameRenderer::tick(int32_t a2, int32_t a3) {

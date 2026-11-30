@@ -104,10 +104,8 @@ Recipes::Recipes() {
 	if (Tile::rockSlabHalf) this->addShapedRecipe(ItemInstance(Tile::rockSlabHalf, 6, 0), "###", definition<Tile*>('#', Tile::rock));
 
 
-	for(int32_t a3 = 0; a3 != 4; ++a3) {
-		if(a3 != 3) {
-			this->addShapedRecipe(ItemInstance(Tile::woodSlabHalf, 6, a3), "###", definition<ItemInstance>('#', ItemInstance(Tile::wood, 1, a3)));
-		}
+	for(int32_t a3 = 0; a3 < 4; ++a3) {
+		this->addShapedRecipe(ItemInstance(Tile::woodSlabHalf, 6, a3), "###", definition<ItemInstance>('#', ItemInstance(Tile::wood, 1, a3)));
 	}
 
 	this->addShapedRecipe(ItemInstance(Tile::stoneSlabHalf, 6, 4), "###", definition<Tile*>('#', Tile::redBrick));
@@ -226,6 +224,7 @@ Recipes::Recipes() {
 	this->addShapedRecipe(ItemInstance(Tile::stairs_wood, 4, 0), "#  ", "## ", "###", definition<ItemInstance>('#', ItemInstance(Tile::wood, 1, 0)));
 	this->addShapedRecipe(ItemInstance(Tile::woodStairsDark, 4), "#  ", "## ", "###", definition<ItemInstance>('#', ItemInstance(Tile::wood, 1, 1)));
 	this->addShapedRecipe(ItemInstance(Tile::woodStairsBirch, 4), "#  ", "## ", "###", definition<ItemInstance>('#', ItemInstance(Tile::wood, 1, 2)));
+	this->addShapedRecipe(ItemInstance(Tile::woodStairsJungle, 4), "#  ", "## ", "###", definition<ItemInstance>('#', ItemInstance(Tile::wood, 1, 3)));
 	this->addShapedRecipe(ItemInstance(Tile::stairs_stone, 4), "#  ", "## ", "###", definition<Tile*>('#', Tile::stoneBrick));
 	this->addShapedRecipe(ItemInstance(Tile::stairs_brick, 4), "#  ", "## ", "###", definition<Tile*>('#', (Tile*)Tile::redBrick));
 	this->addShapedRecipe(ItemInstance(Tile::stairs_sandStone, 4), "#  ", "## ", "###", definition<Tile*>('#', Tile::sandStone));
